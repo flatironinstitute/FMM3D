@@ -58,7 +58,8 @@ c
 c     OUTPUT parameters:
 c
 c   rmem        out: real *8
-c                 memory used in gb
+c                 memory used in gb, or -1 if the plane wave
+c                 quadrature lookup fails
 c     
 c------------------------------------------------------------------
 
@@ -444,6 +445,10 @@ c
 
           ier = 0
           call hwts3e(ier,eps,zk2,rlams,whts,nlams)
+          if(ier.ne.0) then
+            rmem = -1.0d0
+            return
+          endif
           call hnumfour(eps,zk2,nlams,nfourier)
           call hnumphys(eps,zk2,nlams,nphysical)
           nphmax = 0

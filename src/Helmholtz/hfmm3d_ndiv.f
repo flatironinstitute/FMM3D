@@ -94,6 +94,7 @@ c                ier = 4, if failed to allocate workspace
 c                      for multipole and local expansions
 c                ier = 8, if failed to allocate workspace
 c                      for plane wave expansions
+c                ier = 16, if a plane wave quadrature bound is exceeded
 c     
      
 c------------------------------------------------------------------
@@ -472,6 +473,8 @@ C$    time1=omp_get_wtime()
      $   ifpgh,potsort,gradsort,hesssort,ifpghtarg,pottargsort,
      $   gradtargsort,hesstargsort,ntj,texpssort,scjsort,ifnear,
      $   timeinfo,ier)
+
+      if(ier.ne.0) return
 
       call cpu_time(time2)
 C$    time2=omp_get_wtime()

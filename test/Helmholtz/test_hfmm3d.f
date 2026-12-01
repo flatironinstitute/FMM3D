@@ -10,7 +10,9 @@
       double complex eye,zk
       integer *8 i,j,k,ntest,ier
       integer *8 ifcharge,ifdipole,ifpgh,ifpghtarg
-      integer *8 ipass(18),len1,ntests,isum
+      integer *8 ipass(22),len1,ntests,isum,nquad
+      double complex nodes(1000),weights(1000)
+      double precision pi
       double precision err,hkrand
       character(len=72) str1
       
@@ -45,7 +47,7 @@ c
 
       open(unit=33,file='print_testres.txt',access='append')
 
-      ntests = 18
+      ntests = 22
       do i=1,ntests
         ipass(i) = 0
       enddo
@@ -664,6 +666,21 @@ c
       call geterrstr(ifcharge,ifdipole,ifpgh,ifpghtarg,str1,len1)
       if(err.ge.eps) write(33,*) str1(1:len1) 
 
+c     Each upper bound is included. One step above it is out of range.
+      pi = 4*atan(1.0d0)
+      zk = 16*pi
+      call hwts3e(ier,eps,zk,nodes,weights,nquad)
+      if(ier.eq.0.and.nquad.gt.0) ipass(19) = 1
+      zk = eye*(12*pi)
+      call hwts3e(ier,eps,zk,nodes,weights,nquad)
+      if(ier.eq.0.and.nquad.gt.0) ipass(20) = 1
+      zk = nearest(16*pi,1.0d0)
+      call hwts3e(ier,eps,zk,nodes,weights,nquad)
+      if(ier.eq.16.and.nquad.eq.0) ipass(21) = 1
+      zk = eye*nearest(12*pi,1.0d0)
+      call hwts3e(ier,eps,zk,nodes,weights,nquad)
+      if(ier.eq.16.and.nquad.eq.0) ipass(22) = 1
+
       isum = 0
       do i=1,ntests
         isum = isum+ipass(i)
@@ -674,6 +691,7 @@ c
       write(33,'(a,i2,a,i2,a)') 'Successfully completed ',isum,
      1   ' out of ',ntests,' tests in hfmm3d testing suite'
       close(33)
+      if(any(ipass(19:22).eq.0)) stop 1
       
 
       stop

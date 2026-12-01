@@ -190,6 +190,10 @@ targets only, sources+targets), interaction kernel (charges only,
 dipoles only, charges + dipoles), output request (potential,
 potential+gradient).
 
+The Helmholtz routines return ``ier = 16`` if the scaled wavenumber
+exceeds a plane wave quadrature table bound. Error codes ``4`` and ``8``
+indicate workspace allocation failures.
+
 For example, the subroutine to evaluate the potential and gradient, at a collection
 of targets $t_{i}$ due to a collection of charges is::
 
