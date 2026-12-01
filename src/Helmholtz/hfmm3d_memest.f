@@ -259,7 +259,8 @@ c
 c
 c  Set rescaling parameters
 c
-      b0 = boxsize(0)
+c     round b0 up to a power of 2 so that rescaling is exact
+      b0 = scale(1.0d0, exponent(boxsize(0)))
       b0inv = 1.0d0/b0
       b0inv2 = b0inv**2
 
