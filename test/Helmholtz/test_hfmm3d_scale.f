@@ -1,12 +1,12 @@
       implicit real *8 (a-h,o-z)
       complex *16 z1,z2,zk,ima
-      integer *8 i1,i2,i3,i4,i5,i6
+      integer *8 i1,i2,i3,i4,i5,i6,i7
       data ima/(0.0d0,1.0d0)/
 
       done = 1
       pi = atan(done)*4
 
-      ntest = 6
+      ntest = 7
 
       z1 = 8 + ima*0.2d0
 
@@ -35,8 +35,11 @@
       rsc = 1.0d-9
       zk = z1*2*pi/rsc
       call test_hfmm3d_scale(rsc,zk,i6)
+
+      zk = 1.1d0
+      call test_hfmm3d_near(zk,i7)
       
-      nsuccess = i1+i2+i3+i4+i5+i6
+      nsuccess = i1+i2+i3+i4+i5+i6+i7
       open(unit=33,file='print_testres.txt',access='append')
       write(*,'(a,i2,a,i2,a)') 'Successfully completed ', nsuccess,
      1   ' out of ', ntest, ' in hfmm3d scale testing suite'
@@ -171,3 +174,78 @@ c
       end
 c----------------------------------------------------------
 c
+
+
+      subroutine test_hfmm3d_near(zk,isuccess)
+c
+c     Targets at distance 1e-10 from sources, in a root box whose
+c     size is not a power of 2. Checks that rescaling the points to
+c     the unit box does not perturb near interactions.
+c
+      implicit none
+      integer *8 ns,i,j,ier,isuccess,ione
+      double precision, allocatable :: source(:,:),targ(:,:)
+      double precision, allocatable :: dnorm(:,:)
+      complex *16, allocatable :: charge(:),dipvec(:,:)
+      complex *16, allocatable :: pot(:),potex(:)
+      complex *16, allocatable :: grad(:,:),gradex(:,:)
+      complex *16 zk
+      double precision eps,d,r,thresh,erra,ra,hkrand
+
+      ns = 2000
+      ione = 1
+      allocate(source(3,ns),targ(3,ns),dnorm(3,ns))
+      allocate(charge(ns),dipvec(3,ns))
+      allocate(pot(ns),grad(3,ns),potex(ns),gradex(3,ns))
+
+      eps = 0.51d-9
+      d = 1.0d-10
+
+      do i=1,ns
+        do j=1,3
+          dnorm(j,i) = 2*hkrand(0)-1
+        enddo
+        r = sqrt(dnorm(1,i)**2+dnorm(2,i)**2+dnorm(3,i)**2)
+        do j=1,3
+          dnorm(j,i) = dnorm(j,i)/r
+          dipvec(j,i) = dnorm(j,i)
+        enddo
+        source(1,i) = 0.37d0 + 1.3d0*dnorm(1,i)
+        source(2,i) = 0.21d0 + 1.3d0*dnorm(2,i)
+        source(3,i) = -0.11d0 + 1.3d0*dnorm(3,i)
+        do j=1,3
+          targ(j,i) = source(j,i) + d*dnorm(j,i)
+        enddo
+        charge(i) = hkrand(0)-0.5d0
+        potex(i) = 0
+        do j=1,3
+          gradex(j,i) = 0
+        enddo
+      enddo
+
+      call hfmm3d_t_cd_g(eps,zk,ns,source,charge,dipvec,ns,targ,
+     1      pot,grad,ier)
+
+      thresh = 1.0d-300
+      call h3ddirectcdg(ione,zk,source,charge,dipvec,ns,targ,ns,
+     1      potex,gradex,thresh)
+
+      erra = 0
+      ra = 0
+      do i=1,ns
+        erra = erra + abs(potex(i)-pot(i))**2
+        ra = ra + abs(potex(i))**2
+        do j=1,3
+          erra = erra + abs(gradex(j,i)-grad(j,i))**2
+          ra = ra + abs(gradex(j,i))**2
+        enddo
+      enddo
+      erra = sqrt(erra/ra)
+
+      call prin2('near-field l2 rel err=*',erra,1)
+
+      isuccess = 0
+      if(erra.lt.5*eps) isuccess = 1
+
+      return
+      end
